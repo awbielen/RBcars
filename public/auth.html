@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Logowanie</title><link rel="stylesheet" href="mainstyle.css"><link rel="stylesheet" href="panel.css"></head><body>
+<header class="header"><div class="container nav"><div class="logo-text"><span>Logowanie</span></div><nav class="menu"><a href="index.html">Strona główna</a></nav></div></header>
+<main class="panel-wrap auth-grid">
+<section class="auth-card"><h1>Logowanie</h1><p>Zaloguj się jako diagnosta albo admin.</p><form id="loginForm"><input name="email" type="text" placeholder="Login lub email" required><input name="password" type="password" placeholder="Hasło" required><button class="btn primary">Zaloguj</button></form></section>
+<section class="auth-card"><h2>Załóż konto</h2><form id="registerForm"><input name="email" type="text" placeholder="Login lub email" required><input name="password" type="password" placeholder="Hasło min. 8 znaków" minlength="8" required><button class="btn primary">Utwórz konto</button></form><hr><h2>Reset hasła</h2><form id="forgotForm"><input name="email" type="email" placeholder="Email konta" required><button class="btn secondary reset-btn">Wyślij link resetujący</button></form><p id="msg" class="msg"></p></section>
+</main><script src="auth.js"></script></body></html>
