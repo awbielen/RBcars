@@ -1,8 +1,10 @@
+const API_BASE = location.port && location.port !== '3000' ? 'http://localhost:3000' : '';
+const apiUrl = path => API_BASE + path;
 const token=localStorage.getItem('token');if(!token)location.href='auth.html';
 const headers={'Content-Type':'application/json','Authorization':'Bearer '+token};let all=[];let me=null;
 const msg=document.getElementById('msg'), body=document.getElementById('recordsBody');
-async function get(path){const r=await fetch(path,{headers});const j=await r.json();if(!r.ok)throw new Error(j.error||'Błąd');return j;}
-async function send(path,method,data){const r=await fetch(path,{method,headers,body:data?JSON.stringify(data):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||'Błąd');return j;}
+async function get(path){const r=await fetch(apiUrl(path),{headers});const j=await r.json();if(!r.ok)throw new Error(j.error||'Błąd');return j;}
+async function send(path,method,data){const r=await fetch(apiUrl(path),{method,headers,body:data?JSON.stringify(data):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||'Błąd');return j;}
 function formValues(f){const o=Object.fromEntries(new FormData(f).entries());o.consent_sms=f.consent_sms.checked;return o;}
 async function init(){try{me=(await get('/api/me')).user;document.getElementById('userInfo').textContent=me.email+' ('+me.role+')';await load();if(me.role==='admin')loadAdmin();}catch(e){localStorage.removeItem('token');location.href='auth.html';}}
 async function load(){all=await get('/api/records');render();}

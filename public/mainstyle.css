@@ -450,3 +450,19 @@
     margin-bottom: 10px;
   }
 }
+/* Panel diagnosty */
+.panel-nav {
+  background: var(--orange-main);
+  color: var(--white-main) !important;
+  padding: 12px 24px;
+  border-radius: 6px;
+}
+
+.panel-nav:hover {
+  background: var(--orange-hover);
+  color: var(--white-main) !important;
+}
+
+.panel-card-home {
+  border-top: 5px solid var(--orange-main);
+}
