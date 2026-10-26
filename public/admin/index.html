@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Panel warsztatu | RBcars</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script src="/admin/admin.js" type="module" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="RBcars — strona główna">
+        <img src="/pictures/nlogo.png" alt="" onerror="this.style.display='none'">
+        <span><strong>RBcars</strong><small>Panel zarządzania warsztatem</small></span>
+      </a>
+      <div class="topbar-right"><span class="identity" id="identity">Ładowanie konta…</span><a class="site-link" href="/">↗ Strona główna</a></div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="sideheading">ZARZĄDZANIE</div>
+      <button type="button" class="nav-btn active" data-view="records"><span>🚘</span> Klienci i pojazdy</button>
+      <button type="button" class="nav-btn" id="staffNav" data-view="staff" hidden><span>👥</span> Pracownicy</button>
+      <p class="side-info">Dostęp tylko dla upoważnionych pracowników. Każda zmiana jest powiązana z zalogowanym kontem.</p>
+    </aside>
+
+    <div class="content">
+      <div id="setupError" class="alert hidden" role="alert"></div>
+      <section id="recordsView">
+        <div class="section-top">
+          <div><span class="eyebrow">OBSŁUGA WARSZTATU</span><h1>Klienci i pojazdy</h1><p class="subtitle">Dane kontaktowe, pojazdy i daty kolejnych badań technicznych.</p></div>
+          <button type="button" class="primary" id="addRecord">+ Dodaj klienta / pojazd</button>
+        </div>
+        <div class="stats">
+          <div class="stat-card"><span>Wszystkie wpisy</span><strong id="totalCount">—</strong><small>aktywnych rekordów</small></div>
+          <div class="stat-card"><span>Przegląd w 30 dni</span><strong id="dueSoonCount">—</strong><small>z datą w najbliższym miesiącu</small></div>
+          <div class="stat-card"><span>Po terminie</span><strong id="overdueCount">—</strong><small>warto skontaktować się z klientem</small></div>
+        </div>
+        <section class="panel">
+          <div class="panel-heading"><div><h2>Lista klientów</h2><p>Możesz wyszukiwać po nazwisku, telefonie, rejestracji, marce, modelu lub VIN.</p></div><div class="searchbox"><label class="sr-only" for="searchRecords">Szukaj klientów</label><input id="searchRecords" type="search" placeholder="🔎 Szukaj klienta lub pojazdu…" autocomplete="off"></div></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Klient</th><th>Pojazd</th><th>Rejestracja</th><th>Przegląd</th><th>Telefon</th><th>Akcje</th></tr></thead>
+            <tbody id="recordsRows"></tbody>
+          </table></div>
+          <div id="recordsEmpty" class="empty hidden">Brak wpisów. Kliknij „Dodaj klienta / pojazd”, aby rozpocząć.</div>
+          <div id="recordsFooter" class="panel-footer"></div>
+        </section>
+      </section>
+
+      <section id="staffView" class="hidden">
+        <div class="section-top">
+          <div><span class="eyebrow">TYLKO WŁAŚCICIEL</span><h1>Pracownicy</h1><p class="subtitle">Zarządzaj uprawnieniami pracowników do danych klientów.</p></div>
+          <button type="button" class="primary" id="addStaff">+ Dodaj pracownika</button>
+        </div>
+        <div class="panel"><div class="panel-heading"><div><h2>Lista personelu</h2><p>Właściciel ma pełne prawa. Pracownicy mogą dodawać i edytować wpisy, ale nie usuwać.</p></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Pracownik</th><th>E-mail</th><th>Rola</th><th>Status</th><th>Akcje</th></tr></thead><tbody id="staffRows"></tbody></table></div>
+        </div>
+        <div class="note"><strong>Ważne:</strong> dodanie pracownika tutaj nie dodaje go automatycznie do Cloudflare Access. Adres e-mail musi być również dozwolony w polityce Access. Wyłączenie konta tutaj natychmiast blokuje API nawet przy aktywnej sesji Access.</div>
+      </section>
+      <div class="bottom-note">RBcars · Prywatny panel Cloudflare Pages + D1 · Dane klientów nie są przechowywane w przeglądarce.</div>
+    </div>
+  </main>
+
+  <dialog id="recordDialog" aria-labelledby="recordDialogTitle">
+    <form id="recordForm" class="dialog-form">
+      <div class="dialog-top"><div><span class="eyebrow">KARTA KLIENTA</span><h2 id="recordDialogTitle">Dodaj klienta i pojazd</h2></div><button type="button" class="close" data-close="recordDialog" aria-label="Zamknij">✕</button></div>
+      <input type="hidden" name="id">
+      <h3>Dane klienta</h3>
+      <div class="field-grid">
+        <label>Imię i nazwisko <span>*</span><input name="full_name" maxlength="140" required autocomplete="name"></label>
+        <label>Telefon <span>*</span><input type="tel" name="phone" maxlength="60" required autocomplete="tel"></label>
+        <label>E-mail <input type="email" name="email" maxlength="160" autocomplete="email"></label>
+        <label>Adres <input name="address" maxlength="240" autocomplete="street-address"></label>
+      </div>
+      <h3>Pojazd</h3>
+      <div class="field-grid">
+        <label>Marka <input name="make" maxlength="80" placeholder="np. Toyota"></label>
+        <label>Model <input name="model" maxlength="80" placeholder="np. Corolla"></label>
+        <label>Nr rejestracyjny <input name="registration" maxlength="25" style="text-transform:uppercase" placeholder="np. RNI 12345"></label>
+        <label>VIN <input name="vin" maxlength="35" style="text-transform:uppercase"></label>
+        <label>Termin następnego badania <input type="date" name="inspection_date"></label>
+      </div>
+      <label class="full-check"><input name="consent_sms" type="checkbox"> Klient wyraził zgodę na przypomnienia SMS (ewidencja zgody; SMS-y nie są automatycznie wysyłane)</label>
+      <label class="full-field">Notatki warsztatowe <textarea name="notes" maxlength="3000" rows="4" placeholder="Przebieg napraw, usterki, ustalenia z klientem…"></textarea></label>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close="recordDialog">Anuluj</button><button type="submit" class="primary">Zapisz wpis</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="staffDialog" aria-labelledby="staffDialogTitle">
+    <form id="staffForm" class="dialog-form">
+      <div class="dialog-top"><div><span class="eyebrow">ZESPÓŁ</span><h2 id="staffDialogTitle">Dodaj pracownika</h2></div><button type="button" class="close" data-close="staffDialog" aria-label="Zamknij">✕</button></div>
+      <label class="full-field">Imię i nazwisko <input name="full_name" maxlength="120" required></label>
+      <label class="full-field">E-mail używany w Cloudflare Access <input name="email" type="email" maxlength="160" required></label>
+      <p class="hint">Nowi pracownicy otrzymują rolę „Pracownik”. Dostęp do logowania trzeba osobno przyznać w Cloudflare Zero Trust.</p>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close="staffDialog">Anuluj</button><button type="submit" class="primary">Dodaj pracownika</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>
