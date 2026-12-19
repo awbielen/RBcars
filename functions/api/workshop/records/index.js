@@ -1,14 +1,16 @@
 import { json, writeAllowed, parseJson, validateRecord, recordFields } from '../../../../lib/api.js';
-const select = `SELECT id, full_name, phone, email, address, make, model, registration, vin,
- inspection_date, consent_sms, notes, created_at, updated_at FROM service_records`;
+const select = `SELECT sr.id, sr.full_name, sr.phone, sr.email, sr.address, sr.make, sr.model,
+ sr.registration, sr.vin, sr.inspection_date, sr.consent_sms, sr.notes, sr.created_at, sr.updated_at,
+ COALESCE(s.full_name,s.email,'') AS diagnostician
+ FROM service_records sr LEFT JOIN staff s ON s.id=sr.created_by`;
 export async function onRequestGet({ env, request }) {
   const query = (new URL(request.url).searchParams.get('q') || '').trim().slice(0, 80);
   const pattern = '%' + query.replace(/[\\%_]/g, '\\$&') + '%';
-  const condition = String.raw`deleted_at IS NULL AND (full_name LIKE ? ESCAPE '\' OR
-    phone LIKE ? ESCAPE '\' OR registration LIKE ? ESCAPE '\' OR
-    make LIKE ? ESCAPE '\' OR model LIKE ? ESCAPE '\' OR vin LIKE ? ESCAPE '\')`;
+  const condition = String.raw`sr.deleted_at IS NULL AND (sr.full_name LIKE ? ESCAPE '\' OR
+    sr.phone LIKE ? ESCAPE '\' OR sr.registration LIKE ? ESCAPE '\' OR
+    sr.make LIKE ? ESCAPE '\' OR sr.model LIKE ? ESCAPE '\' OR sr.vin LIKE ? ESCAPE '\')`;
   const [result, totals] = await Promise.all([
-    env.DB.prepare(`${select} WHERE ${condition} ORDER BY updated_at DESC, id DESC LIMIT 150`)
+    env.DB.prepare(`${select} WHERE ${condition} ORDER BY sr.updated_at DESC, sr.id DESC LIMIT 150`)
       .bind(...Array(6).fill(pattern)).all(),
     env.DB.prepare(`SELECT COUNT(*) total,
       SUM(CASE WHEN inspection_date <> '' AND date(inspection_date) < date('now') THEN 1 ELSE 0 END) overdue,

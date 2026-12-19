@@ -1,194 +1,221 @@
+/* RBcars Panel diagnosty — restored UI, backed by authenticated Cloudflare D1 API.
+   No localStorage tokens and no publicly embedded credentials. */
+'use strict';
 const $ = id => document.getElementById(id);
-const base = '/api/workshop';
-let currentUser;
-let records = new Map();
-let timer;
-let searchCount = 0;
+const form = $('recordForm');
+const body = $('recordsBody');
+const message = $('msg');
+const statusBar = $('statusBar');
+let me = null;
+let records = [];
+let editingId = null;
+let editingOriginal = null;
+let searchSeq = 0;
 
+function announce(value, error = false) {
+  message.textContent = value;
+  message.dataset.kind = error ? 'error' : 'success';
+}
+function showError(error) {
+  statusBar.hidden = false;
+  statusBar.replaceChildren();
+  statusBar.append(document.createTextNode(`Nie można pobrać danych: ${error.message} `));
+  const link = document.createElement('a');
+  link.href = '/api/workshop/me';
+  link.textContent = 'Sprawdź połączenie z API';
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  statusBar.append(link);
+}
 async function api(path, method = 'GET', data) {
-  const opts = { method, credentials: 'same-origin', headers: { Accept: 'application/json' } };
-  if (method !== 'GET') {
+  const opts = { method, credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } };
+  if (data !== undefined) {
     opts.headers['Content-Type'] = 'application/json';
-    opts.body = JSON.stringify(data || {});
+    opts.body = JSON.stringify(data);
   }
   let response;
-  try { response = await fetch(base + path, opts); }
-  catch { throw new Error('Brak połączenia z serwerem.'); }
-  const mime = response.headers.get('content-type') || '';
-  const payload = mime.includes('application/json') ? await response.json() : null;
-  if (!response.ok) {
-    const error = payload?.error || `Błąd serwera (${response.status}). Sprawdź D1, Cloudflare Access oraz konto pracownika.`;
-    throw new Error(error);
+  try { response = await fetch('/api/workshop' + path, opts); }
+  catch { throw new Error('Brak połączenia z API. Sprawdź połączenie internetowe.'); }
+  const type = response.headers.get('Content-Type') || '';
+  if (!type.toLowerCase().includes('application/json')) {
+    if (response.status === 401 || response.status === 403) {
+      throw new Error('Brak autoryzacji. Zaloguj się do Cloudflare Access i sprawdź konto w tabeli staff.');
+    }
+    throw new Error('Serwer nie zwrócił JSON. Sprawdź, czy ścieżka /api/workshop* jest chroniona w tej samej aplikacji Cloudflare Access, czy działa D1 i czy wdrożono Pages Functions.');
   }
-  if (!payload) throw new Error('Serwer nie zwrócił JSON. Sprawdź ustawienia Cloudflare Access.');
-  return payload;
+  let result;
+  try { result = await response.json(); }
+  catch { throw new Error('Odpowiedź API jest nieprawidłowa.'); }
+  if (!response.ok) throw new Error(result.error || `Błąd serwera (${response.status}).`);
+  return result;
 }
-function toast(message, error = false) {
-  const el = $('toast');
-  el.textContent = message;
-  el.classList.toggle('error', error);
-  el.classList.remove('hidden');
-  clearTimeout(timer);
-  timer = setTimeout(() => el.classList.add('hidden'), 4200);
-}
-function fail(error) { toast(error?.message || 'Wystąpił błąd.', true); }
-function textCell(row, text, additional = '') {
+
+function cell(row, value, cssClass = '') {
   const td = document.createElement('td');
-  const strong = document.createElement('strong');
-  strong.textContent = text || '—';
-  td.append(strong);
-  if (additional) { const small = document.createElement('small'); small.textContent = additional; td.append(small); }
-  row.append(td);
-}
-function simpleCell(row, content) {
-  const td = document.createElement('td');
-  td.textContent = content || '—';
-  row.append(td);
+  td.textContent = value == null ? '' : String(value);
+  if (cssClass) td.className = cssClass;
+  row.appendChild(td);
   return td;
 }
-function button(text, className, fn) {
-  const el = document.createElement('button');
-  el.type = 'button'; el.className = className; el.textContent = text;
-  el.addEventListener('click', fn);
-  return el;
+function action(text, className, handler, disabled = false, hint = '') {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'action-btn ' + className;
+  btn.textContent = text;
+  btn.disabled = disabled;
+  if (hint) btn.title = hint;
+  btn.addEventListener('click', handler);
+  return btn;
 }
-function inspectionBadge(row, value) {
-  const td = document.createElement('td');
-  const span = document.createElement('span');
-  span.className = 'date-badge';
-  span.textContent = value || 'Nie podano';
-  if (!value) span.classList.add('none');
-  else {
-    const day = Date.parse(value + 'T00:00:00Z');
-    const current = new Date();
-    const today = Date.UTC(current.getUTCFullYear(), current.getUTCMonth(), current.getUTCDate());
-    if (day < today) span.classList.add('late');
-    else if (day <= today + 30 * 86400000) span.classList.add('soon');
+function dateDisplay(iso) {
+  if (!iso) return '—';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return match ? `${match[3]}.${match[2]}.${match[1]}` : iso;
+}
+function render() {
+  body.replaceChildren();
+  $('recordCount').textContent = `Znaleziono: ${records.length} ${records.length === 1 ? 'wpis' : 'wpisów'}`;
+  $('tableHint').textContent = records.length === 150 ? 'Wyświetlono maksymalnie 150 pozycji. Wpisz nazwisko lub numer rejestracyjny, aby zawęzić wyniki.' : '';
+  if (!records.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 7;
+    td.className = 'empty-state';
+    td.textContent = 'Brak wpisów. Dodaj klienta i auto lub zmień wyszukiwanie.';
+    tr.append(td);body.append(tr);
+    return;
   }
-  td.append(span); row.append(td);
+  for (const record of records) {
+    const tr = document.createElement('tr');
+    cell(tr, record.full_name);
+    cell(tr, record.phone);
+    cell(tr, `${record.make || '—'} ${record.model || ''}`.trim());
+    cell(tr, record.registration || '—', 'col-registration');
+    cell(tr, dateDisplay(record.inspection_date), 'col-date');
+    cell(tr, record.diagnostician || '—');
+    const td = cell(tr, '', 'col-actions');
+    const smsAvailable = Boolean(record.consent_sms && record.phone && record.inspection_date);
+    td.append(action('SMS', 'sms', () => showSms(record), !smsAvailable,
+      !smsAvailable ? 'Wymagana zgoda na SMS, telefon i termin badania' : 'Przygotuj wiadomość SMS'));
+    td.append(action('Edytuj', 'edit', () => beginEdit(record)));
+    if (me?.role === 'owner') td.append(action('Usuń', 'delete', () => deleteRecord(record)));
+    body.append(tr);
+  }
 }
+
 async function loadRecords() {
-  const number = ++searchCount;
-  const result = await api('/records?q=' + encodeURIComponent($('searchRecords').value.trim()));
-  if (number !== searchCount) return;
-  records = new Map(result.records.map(r => [Number(r.id), r]));
-  $('totalCount').textContent = result.stats.total;
-  $('dueSoonCount').textContent = result.stats.dueSoon;
-  $('overdueCount').textContent = result.stats.overdue;
-  $('recordsRows').replaceChildren();
-  $('recordsEmpty').classList.toggle('hidden', result.records.length !== 0);
-  $('recordsFooter').textContent = `Wyświetlono ${result.records.length} wpisów. ${result.records.length === result.limit ? 'Pokazujemy maksymalnie 150 rekordów — zawęź wyszukiwanie.' : ''}`;
-  for (const entry of result.records) {
-    const row = document.createElement('tr');
-    textCell(row, entry.full_name, entry.email);
-    textCell(row, [entry.make, entry.model].filter(Boolean).join(' '), entry.vin);
-    simpleCell(row, entry.registration);
-    inspectionBadge(row, entry.inspection_date);
-    simpleCell(row, entry.phone);
-    const td = document.createElement('td');
-    const actions = document.createElement('div'); actions.className = 'record-actions';
-    actions.append(button('Edytuj', 'tiny', () => showRecord(entry)));
-    if (currentUser.role === 'owner') {
-      actions.append(button('Usuń', 'danger-btn', () => removeRecord(entry)));
-    }
-    td.append(actions); row.append(td); $('recordsRows').append(row);
-  }
+  const sequence = ++searchSeq;
+  const search = $('search').value.trim();
+  const data = await api('/records?q=' + encodeURIComponent(search));
+  if (sequence !== searchSeq) return;
+  records = data.records || [];
+  render();
+  statusBar.hidden = true;
 }
-function showRecord(entry = null) {
-  const form = $('recordForm');
+
+function getValues() {
+  const input = Object.fromEntries(new FormData(form).entries());
+  const first = String(input.first_name || '').trim();
+  const last = String(input.last_name || '').trim();
+  return {
+    full_name: `${first} ${last}`.trim(), phone: String(input.phone || '').trim(),
+    email: String(input.email || '').trim(), address: editingOriginal?.address || '',
+    make: String(input.make || '').trim(), model: String(input.model || '').trim(),
+    registration: String(input.registration || '').trim().toUpperCase(),
+    vin: String(input.vin || '').trim().toUpperCase(),
+    inspection_date: String(input.inspection_date || ''), notes: String(input.notes || '').trim(),
+    consent_sms: Boolean(form.elements.consent_sms.checked)
+  };
+}
+function resetForm() {
+  editingId = null;
+  editingOriginal = null;
   form.reset();
-  form.elements.namedItem('id').value = entry?.id || '';
-  for (const field of ['full_name','phone','email','address','make','model','registration','vin','inspection_date','notes']) {
-    form.elements.namedItem(field).value = entry?.[field] || '';
+  $('formTitle').textContent = 'Dodaj klienta i auto';
+  $('submitRecord').textContent = 'Zapisz wpis';
+  $('cancelEdit').hidden = true;
+}
+function beginEdit(record) {
+  const parts = (record.full_name || '').trim().split(/\s+/);
+  form.elements.first_name.value = parts.shift() || '';
+  form.elements.last_name.value = parts.join(' ');
+  for (const name of ['phone','email','make','model','registration','vin','inspection_date','notes']) {
+    form.elements[name].value = record[name] || '';
   }
-  form.elements.namedItem('consent_sms').checked = Boolean(entry?.consent_sms);
-  $('recordDialogTitle').textContent = entry ? 'Edytuj klienta / pojazd' : 'Dodaj klienta i pojazd';
-  $('recordDialog').showModal();
+  form.elements.consent_sms.checked = Boolean(record.consent_sms);
+  editingId = record.id;
+  editingOriginal = record;
+  $('formTitle').textContent = 'Edytuj klienta i auto';
+  $('submitRecord').textContent = 'Zapisz zmiany';
+  $('cancelEdit').hidden = false;
+  announce('Edytujesz wpis z listy. Zapisz zmiany lub anuluj.');
+  $('formTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
-async function removeRecord(entry) {
-  if (!confirm(`Usunąć wpis klienta ${entry.full_name} (${entry.registration || 'bez nr rejestracyjnego'})?`)) return;
-  try { await api('/records/' + entry.id, 'DELETE'); toast('Rekord został usunięty.'); await loadRecords(); }
-  catch (error) { fail(error); }
-}
-$('recordForm').addEventListener('submit', async event => {
+$('cancelEdit').addEventListener('click', () => { resetForm(); announce('Anulowano edycję.'); });
+form.addEventListener('submit', async event => {
   event.preventDefault();
-  const form = event.currentTarget;
-  const values = Object.fromEntries(new FormData(form).entries());
-  const id = values.id;
-  delete values.id;
-  values.consent_sms = form.elements.namedItem('consent_sms').checked;
-  const submitButton = form.querySelector('[type=submit]');
-  submitButton.disabled = true;
+  if (!me) return announce('Nie masz połączenia z panelem.', true);
+  const button = $('submitRecord');
+  button.disabled = true;
   try {
-    await api(id ? '/records/' + id : '/records', id ? 'PATCH' : 'POST', values);
-    $('recordDialog').close(); toast('Dane klienta zapisane.'); await loadRecords();
-  } catch(error) { fail(error); } finally { submitButton.disabled = false; }
+    const values = getValues();
+    if (editingId !== null) {
+      await api('/records/' + editingId, 'PATCH', values);
+      resetForm();
+      announce('Zmieniono wpis.');
+    } else {
+      await api('/records', 'POST', values);
+      resetForm();
+      announce('Zapisano wpis.');
+    }
+    await loadRecords();
+  } catch(error) { announce(error.message, true); }
+  finally { button.disabled = false; }
 });
-
-async function loadStaff() {
-  const payload = await api('/staff');
-  const tbody = $('staffRows');
-  tbody.replaceChildren();
-  for (const member of payload.staff) {
-    const row = document.createElement('tr');
-    textCell(row, member.full_name);
-    simpleCell(row, member.email);
-    simpleCell(row, member.role === 'owner' ? 'Właściciel' : 'Pracownik');
-    simpleCell(row, member.active ? 'Aktywne' : 'Zablokowane');
-    const td = document.createElement('td');
-    if (member.role === 'employee') {
-      td.append(button(member.active ? 'Zablokuj' : 'Aktywuj', member.active ? 'danger-btn' : 'tiny', async () => {
-        if (member.active && !confirm(`Zablokować konto ${member.email}?`)) return;
-        try { await api('/staff/' + member.id, 'PATCH', { active: !member.active }); toast('Uprawnienia zostały zmienione.'); await loadStaff(); }
-        catch(error) { fail(error); }
-      }));
-    } else td.textContent = '—';
-    row.append(td); tbody.append(row);
-  }
-}
-$('staffForm').addEventListener('submit', async event => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const data = Object.fromEntries(new FormData(form).entries());
-  const submitButton = form.querySelector('[type=submit]'); submitButton.disabled = true;
+async function deleteRecord(record) {
+  if (me?.role !== 'owner') return;
+  if (!confirm(`Czy usunąć wpis: ${record.full_name}, ${record.registration || 'bez rejestracji'}?`)) return;
   try {
-    await api('/staff','POST',data);
-    $('staffDialog').close(); form.reset();
-    toast('Pracownik dodany. Dodaj też jego e-mail do Cloudflare Access.');
-    await loadStaff();
-  } catch(error) { fail(error); } finally { submitButton.disabled = false; }
-});
-
-function switchView(view) {
-  if (view === 'staff' && currentUser?.role !== 'owner') return;
-  $('recordsView').classList.toggle('hidden', view !== 'records');
-  $('staffView').classList.toggle('hidden', view !== 'staff');
-  document.querySelectorAll('[data-view]').forEach(btn => btn.classList.toggle('active', btn.dataset.view === view));
-  if (view === 'staff') loadStaff().catch(fail);
+    await api('/records/' + record.id, 'DELETE');
+    if (editingId === record.id) resetForm();
+    announce('Usunięto wpis.');
+    await loadRecords();
+  } catch(error) { announce(error.message, true); }
 }
-document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
-for (const btn of document.querySelectorAll('[data-close]')) {
-  btn.addEventListener('click', () => $(btn.dataset.close).close());
-}
-$('addRecord').addEventListener('click', () => showRecord());
-$('addStaff').addEventListener('click', () => $('staffDialog').showModal());
 let searchTimer;
-$('searchRecords').addEventListener('input', () => {
+$('search').addEventListener('input', () => {
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => loadRecords().catch(fail), 240);
+  searchTimer = setTimeout(() => loadRecords().catch(showError), 280);
 });
+
+function showSms(record) {
+  if (!record.consent_sms || !record.phone || !record.inspection_date) return;
+  const text = `RBcars: Przypominamy o terminie badania technicznego pojazdu ${record.registration || `${record.make} ${record.model}`}: ${dateDisplay(record.inspection_date)}. Kontakt: 604 128 426.`;
+  $('smsContent').value = text;
+  $('smsRecipient').textContent = `Numer odbiorcy: ${record.phone}`;
+  $('openSms').href = `sms:${record.phone.replace(/[^\d+]/g, '')}?body=${encodeURIComponent(text)}`;
+  $('smsDialog').showModal();
+}
+$('copySms').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('smsContent').value);
+    $('copySms').textContent = 'Skopiowano';
+    setTimeout(() => { $('copySms').textContent = 'Kopiuj treść'; }, 1400);
+  } catch { $('smsContent').focus(); $('smsContent').select(); }
+});
+for (const id of ['closeSms','dismissSms']) $(id).addEventListener('click', () => $('smsDialog').close());
 
 async function init() {
   try {
-    const { user } = await api('/me');
-    currentUser = user;
-    $('identity').textContent = `${user.full_name} · ${user.role === 'owner' ? 'Właściciel' : 'Pracownik'}`;
-    $('staffNav').hidden = user.role !== 'owner';
+    const data = await api('/me');
+    me = data.user;
+    if (!me || !['owner','employee'].includes(me.role)) throw new Error('Brak roli diagnosty lub właściciela.');
+    $('userInfo').textContent = `${me.full_name || me.email} (${me.role === 'owner' ? 'właściciel' : 'diagnosta'})`;
     await loadRecords();
   } catch(error) {
-    $('setupError').textContent = `Nie można otworzyć panelu: ${error.message} W razie potrzeby skontaktuj się z właścicielem lub administratorem Cloudflare.`;
-    $('setupError').classList.remove('hidden');
-    $('addRecord').disabled = true;
+    $('userInfo').textContent = 'Brak połączenia z panelem';
+    showError(error);
+    $('submitRecord').disabled = true;
   }
 }
 init();
