@@ -1,103 +1,820 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="robots" content="noindex,nofollow,noarchive">
-  <title>Panel warsztatu | RBcars</title>
-  <link rel="stylesheet" href="/admin/admin.css">
-  <script src="/admin/admin.js" type="module" defer></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Panel diagnosty — RBcars</title>
+  <meta name="rb-panel-version" content="diagnosty-fixed-2026-12-19">
+  <style>
+/* === oryginalny wygląd RBcars === */
+/* szata kolorystyczna */
+:root {
+  --green-main: #478150;
+  --green-dark: #1f3a24;
+  --green-light: #5d805d;
+
+  --orange-main: #ff6b00;
+  --orange-hover: #e55f00;
+
+  --white-main: #ffffff;
+  --white-soft: #f5f5f2;
+  --gray-light: #e5e7eb;
+
+  --text-main: #1e1e1e;
+  --text-light: #dddddd;
+
+  --shadow-main: 0 5px 20px rgba(0,0,0,0.08);
+  --shadow-map: 0 5px 20px rgba(0,0,0,0.15);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  
+  body {
+    font-family: Arial, sans-serif;
+    color: var(--text-main);
+    line-height: 1.6;
+    background: var(--white-soft);
+  }
+  
+  .container {
+    width: 90%;
+    max-width: 1200px;
+    margin: auto;
+  }
+  
+  .header {
+    background: var(--green-main);
+    color: var(--white-main);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+  }
+  
+  .nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
+  .logo span {
+    font-size: 24px;
+    font-weight: bold;
+    color: var(--orange-main);
+  }
+  
+  .logo small {
+    display: block;
+    font-size: 12px;
+    color: var(--text-light);
+  }
+  
+  .logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo img {
+  width: 260px;
+  height: auto;
+  object-fit: contain;
+}
+
+.logo-text {
+  line-height: 1.2;
+}
+
+.logo-text span {
+  display: block;
+  font-size: 24px;
+  font-weight: bold;
+  color: var(--orange-main);
+}
+
+.logo-text small {
+  display: block;
+  font-size: 12px;
+  color: var(--text-light);
+}
+
+  .menu {
+    display: flex;
+    gap: 24px;
+  }
+  
+  .menu a {
+    color: var(--white-main);
+    text-decoration: none;
+    font-weight: bold;
+  }
+  
+  .menu a:hover {
+    color: var(--orange-main);
+  }
+  
+  .menu-btn {
+    display: none;
+    background: none;
+    color: var(--white-main);
+    border: none;
+    font-size: 28px;
+    cursor: pointer;
+  }
+  
+  .hero {
+    position: relative;
+    min-height: 85vh;
+    background: url("/pictures/1.jpg") center/cover no-repeat;
+    display: flex;
+    align-items: center;
+    color: var(--white-main);
+  }
+  
+  .hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+  }
+  
+  .hero-content {
+    position: relative;
+    max-width: 750px;
+  }
+  
+  .hero h1 {
+    font-size: 52px;
+    line-height: 1.1;
+    margin-bottom: 20px;
+  }
+  
+  .hero p {
+    font-size: 22px;
+    margin-bottom: 30px;
+  }
+  
+  .btn {
+    display: inline-block;
+    padding: 14px 26px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: bold;
+    border: none;
+    cursor: pointer;
+  }
+  
+  .primary {
+    background: var(--orange-main);
+    color: var(--white-main);
+  }
+
+  .primary:hover {
+    background: var(--orange-hover);
+    transform: translateY(-2px);
+  }
+  
+  .secondary {
+    background: var(--white-main);
+    color: var(--text-main);
+    margin-left: 10px;
+  }
+
+  .secondary:hover {
+    background: var(--white-soft);
+    transform: translateY(-2px);
+  }
+  
+  .info-bar {
+    background: var(--green-main);
+    color: var(--white-main);
+    padding: 25px 0;
+  }
+  
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+  }
+  
+  .section {
+    padding: 80px 0;
+  }
+  
+  .section h2 {
+    font-size: 36px;
+    margin-bottom: 15px;
+    color: var(--text-main);
+  }
+  
+  .section-desc {
+    margin-bottom: 35px;
+    color: var(--text-main);
+  }
+  
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+  
+  .card {
+    background: var(--white-main);
+    padding: 28px;
+    border-radius: 12px;
+    box-shadow: 0 5px 20px var(--shadow-main);
+  }
+  
+  .card h3 {
+    margin-bottom: 12px;
+    color: var(--text-main);
+  }
+  
+  .dark {
+    background: var(--green-dark);
+    color: var(--white-main);
+  }
+  
+  .dark h2 {
+    color: var(--white-main);
+  }
+  
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: center;
+  }
+  
+  .split img {
+    width: 100%;
+    border-radius: 12px;
+  }
+  
+  .check-list {
+    list-style: none;
+    margin-top: 25px;
+  }
+  
+  .check-list li {
+    margin-bottom: 10px;
+  }
+  
+  .check-list li::before {
+    content: "✓ ";
+    color: var(--orange-main);
+    font-weight: bold;
+  }
+  
+  .features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+  }
+  
+  .features div {
+    background: var(--white-main);
+    padding: 30px;
+    border-left: 5px solid var(--orange-main);
+    border-radius: 10px;
+  }
+  
+  .features strong {
+    font-size: 30px;
+    color: var(--orange-main);
+  }
+  
+  .gallery {
+    background: var(--white-main);
+  }
+  
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  
+  .gallery-grid img {
+    width: 100%;
+    height: 230px;
+    object-fit: cover;
+    border-radius: 10px;
+  }
+  
+  .contact {
+    background: var(--gray-light);
+  }
+  
+  .contact-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+  }
+  
+  .contact-box {
+    margin-top: 25px;
+    background: var(--white-main);
+    padding: 25px;
+    border-radius: 10px;
+  }
+  
+  .contact-box a {
+    color: var(--green-main);
+    font-weight: bold;
+  }
+  
+  .form {
+    background: var(--white-main);
+    padding: 30px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+  
+  .form input,
+  .form textarea {
+    padding: 14px;
+    border: 1px solid var(--white-soft);
+    border-radius: 6px;
+    font-size: 16px;
+  }
+  
+  .form textarea {
+    min-height: 130px;
+    resize: vertical;
+  }
+  
+  .footer {
+    background: var(--green-dark);
+    color: var(--white-main);
+    text-align: center;
+    padding: 25px;
+  }
+  
+.map-btn {
+  margin-top: 20px;
+  text-align: center;
+}
+
+.map-container {
+  margin-top: 40px;
+}
+
+.map-container iframe {
+  border-radius: 12px;
+  box-shadow: var(--shadow-map);
+}
+
+.faq-section {
+  background: var(--white-soft);
+}
+
+.faq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  margin-top: 35px;
+}
+
+.faq-card {
+  background: var(--white-main);
+  padding: 28px;
+  border-radius: 14px;
+  border-left: 5px solid var(--orange-main);
+  box-shadow: var(--shadow-main);
+}
+
+.faq-card h3 {
+  font-size: 20px;
+  margin-bottom: 12px;
+  color: var(--text-main);
+}
+
+.faq-card p {
+  color: var(--text-main);
+  opacity: 0.75;
+}
+
+.shop-link {
+  margin-top: 18px;
+}
+
+.shop-card {
+  border-top: 5px solid var(--orange-main);
+}
+
+.shop-nav {
+  color: var(--orange-main) !important;
+}
+
+@media (max-width: 900px) {
+  .menu {
+    display: none;
+    position: absolute;
+    top: 72px;
+    right: 5%;
+    background: var(--green-dark);
+    flex-direction: column;
+    padding: 20px;
+    border-radius: 10px;
+  }
+
+  .menu.active {
+    display: flex;
+  }
+
+  .menu-btn {
+    display: block;
+  }
+
+  .hero h1 {
+    font-size: 36px;
+  }
+
+  .hero p {
+    font-size: 18px;
+  }
+
+  .info-grid,
+  .cards,
+  .features,
+  .split,
+  .gallery-grid,
+  .contact-grid,
+  .faq-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .secondary {
+    margin-left: 0;
+    margin-top: 10px;
+  }
+
+  .btn {
+    display: block;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+}
+/* Panel diagnosty */
+.panel-nav {
+  background: var(--orange-main);
+  color: var(--white-main) !important;
+  padding: 12px 24px;
+  border-radius: 6px;
+}
+
+.panel-nav:hover {
+  background: var(--orange-hover);
+  color: var(--white-main) !important;
+}
+
+.panel-card-home {
+  border-top: 5px solid var(--orange-main);
+}
+
+
+/* === oryginalny panel diagnosty === */
+.panel-wrap{width:90%;max-width:1200px;margin:40px auto}.auth-grid{display:grid;grid-template-columns:1fr 1fr;gap:25px}.auth-card,.panel-card{background:#fff;border-radius:14px;box-shadow:0 5px 20px rgba(0,0,0,.08);padding:28px;margin-bottom:25px}.auth-card h1,.auth-card h2,.panel-card h1,.panel-card h2{margin-bottom:15px;color:#111827}.auth-card form,.record-form{display:grid;gap:14px}.auth-card input,.record-form input,.record-form textarea,.table-top input{padding:13px;border:1px solid #ccc;border-radius:8px;font-size:16px}.record-form{grid-template-columns:repeat(2,1fr)}.record-form textarea,.record-form button,.record-form .check{grid-column:1/-1}.record-form label{font-weight:bold;color:#333}.record-form label input{display:block;width:100%;margin-top:6px}.check{display:flex;gap:8px;align-items:center}.check input{width:auto;margin:0}.msg{margin-top:15px;font-weight:bold}.table-top{display:flex;justify-content:space-between;align-items:center;gap:20px}.table-top input{max-width:360px;width:100%}.table-scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}th{background:#111827;color:white}.action-btn{border:0;border-radius:7px;padding:8px 10px;font-weight:bold;cursor:pointer;margin:2px}.sms{background:#ff6b00;color:white}.delete{background:#991b1b;color:white}.edit{background:#355e3b;color:white}.hidden{display:none}.narrow{max-width:520px;margin:80px auto}.reset-btn{margin-left:0;background:#e5e7eb!important}@media(max-width:900px){.auth-grid,.record-form{grid-template-columns:1fr}.table-top{display:block}.auth-card,.panel-card{padding:20px}}
+
+
+/* === poprawki panelu diagnosty === */
+/* Layout of the original RBcars "Panel diagnosty" (dashboard.html).
+   This stylesheet only makes small responsive/accessibility improvements. */
+body{background:#f5f6f8}
+.header .nav{min-height:75px}
+.header .logo-text{color:#fff}
+.header .logo-text span{font-size:1.55rem;font-weight:800}
+.header .logo-text small{color:#d6dbe2;display:block;font-size:.81rem}
+.panel-wrap{margin:38px auto 70px}
+.panel-card{overflow:hidden}
+.panel-card h1,.panel-card h2{line-height:1.3}
+.panel-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.panel-hint,.table-summary,.table-hint{font-size:.875rem;color:#596372}
+.panel-hint{margin-top:5px}
+.table-summary{margin:5px 0 0}
+.table-hint{margin-top:10px}
+.record-form label{font-size:15px}
+.record-form textarea{resize:vertical;min-height:94px}
+.record-form .check{font-weight:500;cursor:pointer}
+.record-form .check input{width:18px;height:18px;padding:0;flex-shrink:0}
+.record-form input:focus-visible,.record-form textarea:focus-visible,.table-top input:focus-visible{outline:2px solid #e86a17;outline-offset:1px}
+.record-form input[name="registration"],.record-form input[name="vin"]{text-transform:uppercase}
+.record-form textarea{grid-column:1/-1}
+.form-actions{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
+.form-actions .btn{min-width:145px}
+.record-form button{grid-column:auto}
+.msg{min-height:22px;line-height:1.4}
+.msg[data-kind="error"]{color:#ab1b27}.msg[data-kind="success"]{color:#23623a}
+.status-bar{background:#fff0eb;border:1px solid #f4baaa;color:#812c22;border-radius:12px;padding:17px 20px;margin-bottom:22px;line-height:1.55}
+.status-bar a{color:inherit;text-decoration:underline}
+.table-scroll{min-height:80px}
+table{min-width:940px;font-size:14px}
+th{white-space:nowrap}td{vertical-align:middle}
+td.col-registration{font-weight:700;letter-spacing:.02em}
+td.col-date{white-space:nowrap}
+td.col-actions{min-width:205px}
+.action-btn:disabled{opacity:.5;cursor:not-allowed}
+.empty-state{text-align:center;color:#6b7280;padding:24px}
+.sms-dialog{border:0;border-radius:15px;box-shadow:0 20px 70px rgba(0,0,0,.2);padding:24px;width:min(94vw,540px);max-width:540px}
+.sms-dialog::backdrop{background:rgba(17,24,39,.6)}
+.sms-dialog textarea{display:block;width:100%;margin:12px 0;padding:12px;border:1px solid #ced2d9;border-radius:8px;font:inherit;box-sizing:border-box}
+.sms-dialog .modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sms-dialog .modal-head h2{margin:0}
+.sms-dialog .modal-head button{font-size:24px;border:0;background:transparent;cursor:pointer}
+.sms-dialog p{line-height:1.45}
+.sms-recipient{font-weight:700}
+.sms-actions{display:flex;flex-wrap:wrap;gap:10px}
+.sms-actions .btn{font-size:14px;text-decoration:none}
+@media(max-width:900px){.panel-wrap{width:94%;margin:20px auto}.panel-title-row{display:block}.header .menu{display:flex;gap:14px}.header .menu a{font-size:13px}.record-form{grid-template-columns:1fr}.form-actions{grid-column:1}.panel-hint{display:block;margin-bottom:15px}}
+
+  </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="/" aria-label="RBcars — strona główna">
-        <img src="/pictures/nlogo.png" alt="" onerror="this.style.display='none'">
-        <span><strong>RBcars</strong><small>Panel zarządzania warsztatem</small></span>
-      </a>
-      <div class="topbar-right"><span class="identity" id="identity">Ładowanie konta…</span><a class="site-link" href="/">↗ Strona główna</a></div>
+  <header class="header">
+    <div class="container nav">
+      <div class="logo-text"><span>Panel diagnosty</span><small id="userInfo">Weryfikacja dostępu...</small></div>
+      <nav class="menu"><a href="/">Strona</a><a href="/cdn-cgi/access/logout" id="logout">Wyloguj</a></nav>
     </div>
   </header>
+  <main class="panel-wrap" id="diagnosticPanel">
+    <noscript><p class="status-bar">Włącz JavaScript, aby korzystać z panelu diagnosty.</p></noscript>
+    <div id="statusBar" class="status-bar" role="status" aria-live="polite" hidden></div>
+    <section class="panel-card" aria-labelledby="formTitle">
+      <div class="panel-title-row">
+        <h1 id="formTitle">Dodaj klienta i auto</h1>
+        <span class="panel-hint">Wpisy zapisywane w bazie Cloudflare D1</span>
+      </div>
+      <form id="recordForm" class="record-form" autocomplete="on">
+        <input name="first_name" placeholder="Imię" aria-label="Imię" maxlength="70" required>
+        <input name="last_name" placeholder="Nazwisko" aria-label="Nazwisko" maxlength="70" required>
+        <input name="phone" type="tel" placeholder="Telefon w formacie +48..." aria-label="Telefon" maxlength="60" required>
+        <input name="email" type="email" placeholder="Email klienta" aria-label="Email klienta" maxlength="160">
+        <input name="make" placeholder="Marka" aria-label="Marka samochodu" maxlength="80" required>
+        <input name="model" placeholder="Model" aria-label="Model samochodu" maxlength="80" required>
+        <input name="registration" placeholder="Nr rejestracyjny" aria-label="Numer rejestracyjny" maxlength="25" required>
+        <input name="vin" placeholder="VIN" aria-label="VIN" maxlength="35">
+        <label>Data następnego badania<input name="inspection_date" type="date" required></label>
+        <textarea name="notes" placeholder="Notatki" aria-label="Notatki" rows="3" maxlength="3000"></textarea>
+        <label class="check"><input name="consent_sms" type="checkbox"> Klient wyraził zgodę na SMS z przypomnieniem</label>
+        <div class="form-actions">
+          <button id="submitRecord" class="btn primary" type="submit">Zapisz wpis</button>
+          <button id="cancelEdit" class="btn secondary" type="button" hidden>Anuluj edycję</button>
+        </div>
+      </form>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    </section>
 
-  <main class="layout">
-    <aside class="sidebar">
-      <div class="sideheading">ZARZĄDZANIE</div>
-      <button type="button" class="nav-btn active" data-view="records"><span>🚘</span> Klienci i pojazdy</button>
-      <button type="button" class="nav-btn" id="staffNav" data-view="staff" hidden><span>👥</span> Pracownicy</button>
-      <p class="side-info">Dostęp tylko dla upoważnionych pracowników. Każda zmiana jest powiązana z zalogowanym kontem.</p>
-    </aside>
-
-    <div class="content">
-      <div id="setupError" class="alert hidden" role="alert"></div>
-      <section id="recordsView">
-        <div class="section-top">
-          <div><span class="eyebrow">OBSŁUGA WARSZTATU</span><h1>Klienci i pojazdy</h1><p class="subtitle">Dane kontaktowe, pojazdy i daty kolejnych badań technicznych.</p></div>
-          <button type="button" class="primary" id="addRecord">+ Dodaj klienta / pojazd</button>
-        </div>
-        <div class="stats">
-          <div class="stat-card"><span>Wszystkie wpisy</span><strong id="totalCount">—</strong><small>aktywnych rekordów</small></div>
-          <div class="stat-card"><span>Przegląd w 30 dni</span><strong id="dueSoonCount">—</strong><small>z datą w najbliższym miesiącu</small></div>
-          <div class="stat-card"><span>Po terminie</span><strong id="overdueCount">—</strong><small>warto skontaktować się z klientem</small></div>
-        </div>
-        <section class="panel">
-          <div class="panel-heading"><div><h2>Lista klientów</h2><p>Możesz wyszukiwać po nazwisku, telefonie, rejestracji, marce, modelu lub VIN.</p></div><div class="searchbox"><label class="sr-only" for="searchRecords">Szukaj klientów</label><input id="searchRecords" type="search" placeholder="🔎 Szukaj klienta lub pojazdu…" autocomplete="off"></div></div>
-          <div class="table-wrap"><table>
-            <thead><tr><th>Klient</th><th>Pojazd</th><th>Rejestracja</th><th>Przegląd</th><th>Telefon</th><th>Akcje</th></tr></thead>
-            <tbody id="recordsRows"></tbody>
-          </table></div>
-          <div id="recordsEmpty" class="empty hidden">Brak wpisów. Kliknij „Dodaj klienta / pojazd”, aby rozpocząć.</div>
-          <div id="recordsFooter" class="panel-footer"></div>
-        </section>
-      </section>
-
-      <section id="staffView" class="hidden">
-        <div class="section-top">
-          <div><span class="eyebrow">TYLKO WŁAŚCICIEL</span><h1>Pracownicy</h1><p class="subtitle">Zarządzaj uprawnieniami pracowników do danych klientów.</p></div>
-          <button type="button" class="primary" id="addStaff">+ Dodaj pracownika</button>
-        </div>
-        <div class="panel"><div class="panel-heading"><div><h2>Lista personelu</h2><p>Właściciel ma pełne prawa. Pracownicy mogą dodawać i edytować wpisy, ale nie usuwać.</p></div></div>
-          <div class="table-wrap"><table><thead><tr><th>Pracownik</th><th>E-mail</th><th>Rola</th><th>Status</th><th>Akcje</th></tr></thead><tbody id="staffRows"></tbody></table></div>
-        </div>
-        <div class="note"><strong>Ważne:</strong> dodanie pracownika tutaj nie dodaje go automatycznie do Cloudflare Access. Adres e-mail musi być również dozwolony w polityce Access. Wyłączenie konta tutaj natychmiast blokuje API nawet przy aktywnej sesji Access.</div>
-      </section>
-      <div class="bottom-note">RBcars · Prywatny panel Cloudflare Pages + D1 · Dane klientów nie są przechowywane w przeglądarce.</div>
-    </div>
+    <section class="panel-card" aria-labelledby="listTitle">
+      <div class="table-top">
+        <h2 id="listTitle">Lista przeglądów</h2>
+        <input type="search" id="search" placeholder="Szukaj po nazwisku, aucie, rejestracji..." aria-label="Wyszukaj wpis" maxlength="80">
+      </div>
+      <p class="table-summary" id="recordCount">Wczytywanie danych...</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Klient</th><th>Telefon</th><th>Auto</th><th>Rejestracja</th><th>Data badania</th><th>Diagnosta</th><th>Akcje</th></tr></thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+      <p id="tableHint" class="table-hint"></p>
+    </section>
   </main>
 
-  <dialog id="recordDialog" aria-labelledby="recordDialogTitle">
-    <form id="recordForm" class="dialog-form">
-      <div class="dialog-top"><div><span class="eyebrow">KARTA KLIENTA</span><h2 id="recordDialogTitle">Dodaj klienta i pojazd</h2></div><button type="button" class="close" data-close="recordDialog" aria-label="Zamknij">✕</button></div>
-      <input type="hidden" name="id">
-      <h3>Dane klienta</h3>
-      <div class="field-grid">
-        <label>Imię i nazwisko <span>*</span><input name="full_name" maxlength="140" required autocomplete="name"></label>
-        <label>Telefon <span>*</span><input type="tel" name="phone" maxlength="60" required autocomplete="tel"></label>
-        <label>E-mail <input type="email" name="email" maxlength="160" autocomplete="email"></label>
-        <label>Adres <input name="address" maxlength="240" autocomplete="street-address"></label>
-      </div>
-      <h3>Pojazd</h3>
-      <div class="field-grid">
-        <label>Marka <input name="make" maxlength="80" placeholder="np. Toyota"></label>
-        <label>Model <input name="model" maxlength="80" placeholder="np. Corolla"></label>
-        <label>Nr rejestracyjny <input name="registration" maxlength="25" style="text-transform:uppercase" placeholder="np. RNI 12345"></label>
-        <label>VIN <input name="vin" maxlength="35" style="text-transform:uppercase"></label>
-        <label>Termin następnego badania <input type="date" name="inspection_date"></label>
-      </div>
-      <label class="full-check"><input name="consent_sms" type="checkbox"> Klient wyraził zgodę na przypomnienia SMS (ewidencja zgody; SMS-y nie są automatycznie wysyłane)</label>
-      <label class="full-field">Notatki warsztatowe <textarea name="notes" maxlength="3000" rows="4" placeholder="Przebieg napraw, usterki, ustalenia z klientem…"></textarea></label>
-      <div class="dialog-actions"><button type="button" class="secondary" data-close="recordDialog">Anuluj</button><button type="submit" class="primary">Zapisz wpis</button></div>
-    </form>
+  <dialog id="smsDialog" class="sms-dialog" aria-labelledby="smsTitle">
+    <div class="modal-head"><h2 id="smsTitle">Przygotuj SMS</h2><button id="closeSms" type="button" aria-label="Zamknij">×</button></div>
+    <p>To jest <strong>projekt wiadomości</strong>. System nie wysyła jej automatycznie.</p>
+    <p id="smsRecipient" class="sms-recipient"></p>
+    <textarea id="smsContent" readonly rows="4" aria-label="Treść wiadomości SMS"></textarea>
+    <div class="sms-actions"><button class="btn primary" id="copySms" type="button">Kopiuj treść</button><a class="btn secondary" id="openSms" href="#">Otwórz aplikację SMS</a><button class="btn secondary" id="dismissSms" type="button">Zamknij</button></div>
   </dialog>
+<script>
+/* RBcars Panel diagnosty — restored UI, backed by authenticated Cloudflare D1 API.
+   No localStorage tokens and no publicly embedded credentials. */
+'use strict';
+const $ = id => document.getElementById(id);
+const form = $('recordForm');
+const body = $('recordsBody');
+const message = $('msg');
+const statusBar = $('statusBar');
+let me = null;
+let records = [];
+let editingId = null;
+let editingOriginal = null;
+let searchSeq = 0;
 
-  <dialog id="staffDialog" aria-labelledby="staffDialogTitle">
-    <form id="staffForm" class="dialog-form">
-      <div class="dialog-top"><div><span class="eyebrow">ZESPÓŁ</span><h2 id="staffDialogTitle">Dodaj pracownika</h2></div><button type="button" class="close" data-close="staffDialog" aria-label="Zamknij">✕</button></div>
-      <label class="full-field">Imię i nazwisko <input name="full_name" maxlength="120" required></label>
-      <label class="full-field">E-mail używany w Cloudflare Access <input name="email" type="email" maxlength="160" required></label>
-      <p class="hint">Nowi pracownicy otrzymują rolę „Pracownik”. Dostęp do logowania trzeba osobno przyznać w Cloudflare Zero Trust.</p>
-      <div class="dialog-actions"><button type="button" class="secondary" data-close="staffDialog">Anuluj</button><button type="submit" class="primary">Dodaj pracownika</button></div>
-    </form>
-  </dialog>
-  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+function announce(value, error = false) {
+  message.textContent = value;
+  message.dataset.kind = error ? 'error' : 'success';
+}
+function showError(error) {
+  statusBar.hidden = false;
+  statusBar.replaceChildren();
+  statusBar.append(document.createTextNode(`Nie można pobrać danych: ${error.message} `));
+  const link = document.createElement('a');
+  link.href = '/api/workshop/me';
+  link.textContent = 'Sprawdź połączenie z API';
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  statusBar.append(link);
+}
+async function api(path, method = 'GET', data) {
+  const opts = { method, credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } };
+  if (data !== undefined) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(data);
+  }
+  let response;
+  try { response = await fetch('/api/workshop' + path, opts); }
+  catch { throw new Error('Brak połączenia z API. Sprawdź połączenie internetowe.'); }
+  const type = response.headers.get('Content-Type') || '';
+  if (!type.toLowerCase().includes('application/json')) {
+    if (response.status === 401 || response.status === 403) {
+      throw new Error('Brak autoryzacji. Zaloguj się do Cloudflare Access i sprawdź konto w tabeli staff.');
+    }
+    throw new Error('Serwer nie zwrócił JSON. Sprawdź, czy ścieżka /api/workshop* jest chroniona w tej samej aplikacji Cloudflare Access, czy działa D1 i czy wdrożono Pages Functions.');
+  }
+  let result;
+  try { result = await response.json(); }
+  catch { throw new Error('Odpowiedź API jest nieprawidłowa.'); }
+  if (!response.ok) throw new Error(result.error || `Błąd serwera (${response.status}).`);
+  return result;
+}
+
+function cell(row, value, cssClass = '') {
+  const td = document.createElement('td');
+  td.textContent = value == null ? '' : String(value);
+  if (cssClass) td.className = cssClass;
+  row.appendChild(td);
+  return td;
+}
+function action(text, className, handler, disabled = false, hint = '') {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'action-btn ' + className;
+  btn.textContent = text;
+  btn.disabled = disabled;
+  if (hint) btn.title = hint;
+  btn.addEventListener('click', handler);
+  return btn;
+}
+function dateDisplay(iso) {
+  if (!iso) return '—';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return match ? `${match[3]}.${match[2]}.${match[1]}` : iso;
+}
+function render() {
+  body.replaceChildren();
+  $('recordCount').textContent = `Znaleziono: ${records.length} ${records.length === 1 ? 'wpis' : 'wpisów'}`;
+  $('tableHint').textContent = records.length === 150 ? 'Wyświetlono maksymalnie 150 pozycji. Wpisz nazwisko lub numer rejestracyjny, aby zawęzić wyniki.' : '';
+  if (!records.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 7;
+    td.className = 'empty-state';
+    td.textContent = 'Brak wpisów. Dodaj klienta i auto lub zmień wyszukiwanie.';
+    tr.append(td);body.append(tr);
+    return;
+  }
+  for (const record of records) {
+    const tr = document.createElement('tr');
+    cell(tr, record.full_name);
+    cell(tr, record.phone);
+    cell(tr, `${record.make || '—'} ${record.model || ''}`.trim());
+    cell(tr, record.registration || '—', 'col-registration');
+    cell(tr, dateDisplay(record.inspection_date), 'col-date');
+    cell(tr, record.diagnostician || '—');
+    const td = cell(tr, '', 'col-actions');
+    const smsAvailable = Boolean(record.consent_sms && record.phone && record.inspection_date);
+    td.append(action('SMS', 'sms', () => showSms(record), !smsAvailable,
+      !smsAvailable ? 'Wymagana zgoda na SMS, telefon i termin badania' : 'Przygotuj wiadomość SMS'));
+    td.append(action('Edytuj', 'edit', () => beginEdit(record)));
+    if (me?.role === 'owner') td.append(action('Usuń', 'delete', () => deleteRecord(record)));
+    body.append(tr);
+  }
+}
+
+async function loadRecords() {
+  const sequence = ++searchSeq;
+  const search = $('search').value.trim();
+  const data = await api('/records?q=' + encodeURIComponent(search));
+  if (sequence !== searchSeq) return;
+  records = data.records || [];
+  render();
+  statusBar.hidden = true;
+}
+
+function getValues() {
+  const input = Object.fromEntries(new FormData(form).entries());
+  const first = String(input.first_name || '').trim();
+  const last = String(input.last_name || '').trim();
+  return {
+    full_name: `${first} ${last}`.trim(), phone: String(input.phone || '').trim(),
+    email: String(input.email || '').trim(), address: editingOriginal?.address || '',
+    make: String(input.make || '').trim(), model: String(input.model || '').trim(),
+    registration: String(input.registration || '').trim().toUpperCase(),
+    vin: String(input.vin || '').trim().toUpperCase(),
+    inspection_date: String(input.inspection_date || ''), notes: String(input.notes || '').trim(),
+    consent_sms: Boolean(form.elements.consent_sms.checked)
+  };
+}
+function resetForm() {
+  editingId = null;
+  editingOriginal = null;
+  form.reset();
+  $('formTitle').textContent = 'Dodaj klienta i auto';
+  $('submitRecord').textContent = 'Zapisz wpis';
+  $('cancelEdit').hidden = true;
+}
+function beginEdit(record) {
+  const parts = (record.full_name || '').trim().split(/\s+/);
+  form.elements.first_name.value = parts.shift() || '';
+  form.elements.last_name.value = parts.join(' ');
+  for (const name of ['phone','email','make','model','registration','vin','inspection_date','notes']) {
+    form.elements[name].value = record[name] || '';
+  }
+  form.elements.consent_sms.checked = Boolean(record.consent_sms);
+  editingId = record.id;
+  editingOriginal = record;
+  $('formTitle').textContent = 'Edytuj klienta i auto';
+  $('submitRecord').textContent = 'Zapisz zmiany';
+  $('cancelEdit').hidden = false;
+  announce('Edytujesz wpis z listy. Zapisz zmiany lub anuluj.');
+  $('formTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+$('cancelEdit').addEventListener('click', () => { resetForm(); announce('Anulowano edycję.'); });
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!me) return announce('Nie masz połączenia z panelem.', true);
+  const button = $('submitRecord');
+  button.disabled = true;
+  try {
+    const values = getValues();
+    if (editingId !== null) {
+      await api('/records/' + editingId, 'PATCH', values);
+      resetForm();
+      announce('Zmieniono wpis.');
+    } else {
+      await api('/records', 'POST', values);
+      resetForm();
+      announce('Zapisano wpis.');
+    }
+    await loadRecords();
+  } catch(error) { announce(error.message, true); }
+  finally { button.disabled = false; }
+});
+async function deleteRecord(record) {
+  if (me?.role !== 'owner') return;
+  if (!confirm(`Czy usunąć wpis: ${record.full_name}, ${record.registration || 'bez rejestracji'}?`)) return;
+  try {
+    await api('/records/' + record.id, 'DELETE');
+    if (editingId === record.id) resetForm();
+    announce('Usunięto wpis.');
+    await loadRecords();
+  } catch(error) { announce(error.message, true); }
+}
+let searchTimer;
+$('search').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => loadRecords().catch(showError), 280);
+});
+
+function showSms(record) {
+  if (!record.consent_sms || !record.phone || !record.inspection_date) return;
+  const text = `RBcars: Przypominamy o terminie badania technicznego pojazdu ${record.registration || `${record.make} ${record.model}`}: ${dateDisplay(record.inspection_date)}. Kontakt: 604 128 426.`;
+  $('smsContent').value = text;
+  $('smsRecipient').textContent = `Numer odbiorcy: ${record.phone}`;
+  $('openSms').href = `sms:${record.phone.replace(/[^\d+]/g, '')}?body=${encodeURIComponent(text)}`;
+  $('smsDialog').showModal();
+}
+$('copySms').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('smsContent').value);
+    $('copySms').textContent = 'Skopiowano';
+    setTimeout(() => { $('copySms').textContent = 'Kopiuj treść'; }, 1400);
+  } catch { $('smsContent').focus(); $('smsContent').select(); }
+});
+for (const id of ['closeSms','dismissSms']) $(id).addEventListener('click', () => $('smsDialog').close());
+
+async function init() {
+  try {
+    const data = await api('/me');
+    me = data.user;
+    if (!me || !['owner','employee'].includes(me.role)) throw new Error('Brak roli diagnosty lub właściciela.');
+    $('userInfo').textContent = `${me.full_name || me.email} (${me.role === 'owner' ? 'właściciel' : 'diagnosta'})`;
+    await loadRecords();
+  } catch(error) {
+    $('userInfo').textContent = 'Brak połączenia z panelem';
+    showError(error);
+    $('submitRecord').disabled = true;
+  }
+}
+init();
+
+</script>
 </body>
 </html>
