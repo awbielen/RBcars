@@ -701,6 +701,11 @@ function dateDisplay(iso) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   return match ? `${match[3]}.${match[2]}.${match[1]}` : iso;
 }
+function canEditRecord(record) {
+  return me?.role === 'owner' ||
+    (me?.role === 'employee' && Number.isSafeInteger(me.id) && me.id > 0 &&
+      record?.created_by === me.id);
+}
 function render() {
   body.replaceChildren();
   $('recordCount').textContent = `Znaleziono: ${records.length} ${records.length === 1 ? 'wpis' : 'wpisów'}`;
@@ -726,7 +731,9 @@ function render() {
     const smsAvailable = Boolean(record.consent_sms && record.phone && record.inspection_date);
     td.append(action('SMS', 'sms', () => showSms(record), !smsAvailable,
       !smsAvailable ? 'Wymagana zgoda na SMS, telefon i termin badania' : 'Przygotuj wiadomość SMS'));
-    td.append(action('Edytuj', 'edit', () => beginEdit(record)));
+    if (canEditRecord(record)) {
+      td.append(action('Edytuj', 'edit', () => beginEdit(record)));
+    }
     if (me?.role === 'owner') td.append(action('Usuń', 'delete', () => deleteRecord(record)));
     body.append(tr);
   }
@@ -910,6 +917,7 @@ function resetForm() {
   $('cancelEdit').hidden = true;
 }
 function beginEdit(record) {
+  if (!canEditRecord(record)) return announce('Możesz edytować tylko własne wpisy.', true);
   const parts = (record.full_name || '').trim().split(/\s+/);
   form.elements.first_name.value = parts.shift() || '';
   form.elements.last_name.value = parts.join(' ');
@@ -935,6 +943,9 @@ form.addEventListener('submit', async event => {
   try {
     const values = getValues();
     if (editingId !== null) {
+      if (!canEditRecord(editingOriginal) || editingOriginal.id !== editingId) {
+        return announce('Możesz edytować tylko własne wpisy.', true);
+      }
       await api('/records/' + editingId, 'PATCH', values);
       resetForm();
       announce('Zmieniono wpis.');
