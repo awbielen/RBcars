@@ -1,5 +1,5 @@
 import { json, writeAllowed, parseJson, validateRecord, recordFields } from '../../../../lib/api.js';
-const select = `SELECT sr.id, sr.full_name, sr.phone, sr.email, sr.address, sr.make, sr.model,
+const select = `SELECT sr.id, sr.created_by, sr.full_name, sr.phone, sr.email, sr.address, sr.make, sr.model,
  sr.registration, sr.vin, sr.inspection_date, sr.consent_sms, sr.notes, sr.created_at, sr.updated_at,
  COALESCE(s.full_name,s.email,'') AS diagnostician
  FROM service_records sr LEFT JOIN staff s ON s.id=sr.created_by`;
